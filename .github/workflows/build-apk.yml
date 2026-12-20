@@ -57,7 +57,29 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug --no-configuration-cache --stacktrace
+        id: gradle_build
+        run: |
+          set -o pipefail
+          ./gradlew :app:assembleDebug --no-configuration-cache --no-daemon --console=plain 2>&1 | tee gradle_build.log
+
+      - name: Show exact failure reason
+        if: failure()
+        run: |
+          if [ -f gradle_build.log ]; then
+            echo "### Build Error Summary" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            grep -n -A 12 -E "What went wrong:|FAILED|^e: |FAILURE:" gradle_build.log | head -n 60 | tee -a "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            ERR_LINE=$(grep -m 1 -E "^e: |What went wrong:|FAILURE:|FAILED" gradle_build.log || tail -n 5 gradle_build.log)
+            echo "::error::${ERR_LINE}"
+          fi
+
+      - name: Upload Build Log on Failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-build-log
+          path: gradle_build.log
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
