@@ -1,0 +1,383 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        ('email_verified' in request.auth.token &&
+         request.auth.token.email_verified == true &&
+         'email' in request.auth.token &&
+         request.auth.token.email == 'bistharish8848@gmail.com')
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.username is string && data.username.size() >= 2 && data.username.size() <= 24 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+             data.avatarId is int && data.avatarId >= 0 && data.avatarId <= 7 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 600)) &&
+             data.playerCode is string && data.playerCode.size() >= 4 && data.playerCode.size() <= 16 &&
+             data.coins is int && data.coins >= 0 && data.coins <= 100000000 &&
+             data.totalMatches is int && data.totalMatches >= 0 &&
+             data.wins is int && data.wins >= 0 &&
+             data.losses is int && data.losses >= 0 &&
+             data.winRate is number && data.winRate >= 0 && data.winRate <= 100 &&
+             data.rankingPoints is int && data.rankingPoints >= 0 &&
+             data.dailyStreak is int && data.dailyStreak >= 0 && data.dailyStreak <= 7 &&
+             data.lastDailyClaimDay is int && data.lastDailyClaimDay >= 0 &&
+             data.role in ['player', 'admin'] &&
+             (!('country' in data) || data.country in ['NP', 'IN']) &&
+             data.online is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCoinTransaction(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.type in ['BONUS', 'DAILY', 'ENTRY_FEE', 'WIN', 'ADMIN_ADJUST'] &&
+             data.amount is int && data.amount >= -1000000 && data.amount <= 1000000 &&
+             data.balanceAfter is int && data.balanceAfter >= 0 && data.balanceAfter <= 100000000 &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 120 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidMatchRecord(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.mode in ['ONLINE', 'PRIVATE', 'COMPUTER', 'LOCAL'] &&
+             data.playerCount is int && data.playerCount >= 2 && data.playerCount <= 4 &&
+             data.result in ['WIN', 'LOSS'] &&
+             data.rank is int && data.rank >= 1 && data.rank <= 4 &&
+             data.coinsDelta is int && data.coinsDelta >= -100000 && data.coinsDelta <= 500000 &&
+             data.opponentSummary is string && data.opponentSummary.size() >= 1 && data.opponentSummary.size() <= 120 &&
+             (!('roomCode' in data) || (data.roomCode is string && data.roomCode.size() <= 16)) &&
+             data.durationSec is int && data.durationSec >= 0 && data.durationSec <= 86400 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.username is string && data.username.size() >= 2 && data.username.size() <= 24 &&
+             data.avatarId is int && data.avatarId >= 0 && data.avatarId <= 7 &&
+             data.playerCode is string && data.playerCode.size() >= 4 && data.playerCode.size() <= 16 &&
+             data.wins is int && data.wins >= 0 &&
+             data.totalMatches is int && data.totalMatches >= 0 &&
+             data.winRate is number && data.winRate >= 0 && data.winRate <= 100 &&
+             data.rankingPoints is int && data.rankingPoints >= 0 &&
+             data.coins is int && data.coins >= 0 && data.coins <= 100000000 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRoom(data) {
+      return data.roomCode is string && data.roomCode.size() == 6 && data.roomCode.matches('^[A-Z0-9]+$') &&
+             data.hostUid is string && data.hostUid.size() <= 128 &&
+             data.mode in ['ONLINE', 'PRIVATE'] &&
+             data.maxPlayers is int && data.maxPlayers >= 2 && data.maxPlayers <= 4 &&
+             data.entryFee is int && data.entryFee >= 0 && data.entryFee <= 50000 &&
+             data.potCoins is int && data.potCoins >= 0 && data.potCoins <= 200000 &&
+             data.status in ['WAITING', 'PLAYING', 'FINISHED'] &&
+             data.publicRoom is bool &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 4 &&
+             data.memberUids[0] is string &&
+             data.seatUids is list && data.seatUids.size() == 4 && data.seatUids[0] is string &&
+             data.seatNames is list && data.seatNames.size() == 4 && data.seatNames[0] is string &&
+             data.seatAvatars is list && data.seatAvatars.size() == 4 && data.seatAvatars[0] is int &&
+             data.seatReady is list && data.seatReady.size() == 4 && data.seatReady[0] is bool &&
+             data.seatBots is list && data.seatBots.size() == 4 && data.seatBots[0] is bool &&
+             data.seatActive is list && data.seatActive.size() == 4 && data.seatActive[0] is bool &&
+             data.turnIndex is int && data.turnIndex >= 0 && data.turnIndex <= 3 &&
+             data.diceValue is int && data.diceValue >= 0 && data.diceValue <= 6 &&
+             data.diceRolled is bool &&
+             data.consecutiveSixes is int && data.consecutiveSixes >= 0 && data.consecutiveSixes <= 3 &&
+             data.turnSeq is int && data.turnSeq >= 0 &&
+             data.positions is list && data.positions.size() == 16 && data.positions[0] is int &&
+             data.winnerSeat is int && data.winnerSeat >= -1 && data.winnerSeat <= 3 &&
+             data.lastAction is string && data.lastAction.size() <= 160 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatMessage(data) {
+      return data.roomCode is string && data.roomCode.size() == 6 &&
+             data.senderUid is string && data.senderUid.size() <= 128 &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 32 &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 240 &&
+             data.kind in ['CHAT', 'EMOJI'] &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 4 &&
+             data.memberUids[0] is string &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAdminReport(data) {
+      return data.reporterUid is string && data.reporterUid.size() <= 128 &&
+             data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 32 &&
+             data.category in ['BUG', 'FAIRPLAY', 'SUGGESTION', 'COINS'] &&
+             data.message is string && data.message.size() >= 3 && data.message.size() <= 500 &&
+             data.status in ['OPEN', 'RESOLVED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidWalletRequest(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.username is string && data.username.size() >= 1 && data.username.size() <= 32 &&
+             data.playerCode is string && data.playerCode.size() >= 4 && data.playerCode.size() <= 16 &&
+             data.kind in ['DEPOSIT', 'WITHDRAW'] &&
+             data.country in ['NP', 'IN'] &&
+             ((data.country == 'NP' && data.currency == 'NPR') || (data.country == 'IN' && data.currency == 'INR')) &&
+             data.method in ['ESEWA', 'KHALTI', 'IMEPAY', 'UPI', 'PHONEPE', 'GPAY', 'PAYTM', 'BANK'] &&
+             data.amountLocal is int && data.amountLocal >= 50 && data.amountLocal <= 500000 &&
+             data.amountCoins is int && data.amountCoins >= 50 && data.amountCoins <= 1000000 &&
+             data.accountDetail is string && data.accountDetail.size() >= 3 && data.accountDetail.size() <= 120 &&
+             data.referenceId is string && data.referenceId.size() <= 64 &&
+             data.note is string && data.note.size() <= 200 &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdminCommission(data) {
+      return data.matchRef is string && data.matchRef.size() >= 1 && data.matchRef.size() <= 32 &&
+             data.mode in ['ONLINE', 'PRIVATE', 'COMPUTER', 'LOCAL'] &&
+             data.winnerUid is string && data.winnerUid.size() <= 128 &&
+             data.winnerName is string && data.winnerName.size() >= 1 && data.winnerName.size() <= 32 &&
+             data.playerCount is int && data.playerCount >= 2 && data.playerCount <= 4 &&
+             data.entryFee is int && data.entryFee >= 20 && data.entryFee <= 50000 &&
+             data.potCoins is int && data.potCoins >= 40 && data.potCoins <= 200000 &&
+             data.commissionRate == 15 &&
+             data.commissionCoins is int &&
+             data.commissionCoins == math.floor((data.potCoins * 15) / 100) &&
+             data.winnerPrize is int &&
+             data.winnerPrize == data.potCoins - data.commissionCoins &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // Admins collection (read own or admin; never writable from clients)
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Private User Profiles
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() && isValidId(userId) && isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().role == 'player' &&
+                       incoming().coins == 2500 &&
+                       incoming().totalMatches == 0 &&
+                       incoming().wins == 0 &&
+                       incoming().losses == 0 &&
+                       incoming().keys().hasAll(['userId', 'username', 'avatarId', 'playerCode', 'coins', 'totalMatches', 'wins', 'losses', 'winRate', 'rankingPoints', 'dailyStreak', 'lastDailyClaimDay', 'role', 'online', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'username', 'email', 'avatarId', 'photoUrl', 'playerCode', 'coins', 'totalMatches', 'wins', 'losses', 'winRate', 'rankingPoints', 'dailyStreak', 'lastDailyClaimDay', 'role', 'country', 'online', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() && isValidId(userId) && isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['username', 'coins', 'role', 'online', 'rankingPoints', 'updatedAt'])) ||
+                         (isOwner(userId) && incoming().role == existing().role && (
+                           // Action: Edit profile / country / presence
+                           incoming().diff(existing()).affectedKeys().hasOnly(['username', 'avatarId', 'photoUrl', 'country', 'online', 'updatedAt']) ||
+                           // Action: Daily login reward
+                           (incoming().diff(existing()).affectedKeys().hasOnly(['coins', 'dailyStreak', 'lastDailyClaimDay', 'updatedAt']) &&
+                            incoming().lastDailyClaimDay > existing().lastDailyClaimDay &&
+                            incoming().coins >= existing().coins &&
+                            incoming().coins <= existing().coins + 2000) ||
+                           // Action: Match entry fee or match outcome update
+                           (incoming().diff(existing()).affectedKeys().hasOnly(['coins', 'totalMatches', 'wins', 'losses', 'winRate', 'rankingPoints', 'updatedAt']) &&
+                            incoming().coins <= existing().coins + 200000)
+                         ))
+                       );
+
+      allow delete: if isAdmin();
+
+      // Coin transaction ledger
+      match /transactions/{txId} {
+        allow get: if isValidId(userId) && isValidId(txId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isSignedIn() && isValidId(userId) && isValidId(txId) &&
+                         (isOwner(userId) || isAdmin()) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'type', 'amount', 'balanceAfter', 'description', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'type', 'amount', 'balanceAfter', 'description', 'createdAt']) &&
+                         isValidCoinTransaction(incoming()) &&
+                         (isAdmin() || incoming().type != 'ADMIN_ADJUST');
+        allow update, delete: if false;
+      }
+
+      // Personal match history
+      match /matches/{matchId} {
+        allow get: if isValidId(userId) && isValidId(matchId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isSignedIn() && isValidId(userId) && isValidId(matchId) &&
+                         isOwner(userId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'mode', 'playerCount', 'result', 'rank', 'coinsDelta', 'opponentSummary', 'durationSec', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'mode', 'playerCount', 'result', 'rank', 'coinsDelta', 'opponentSummary', 'roomCode', 'durationSec', 'createdAt']) &&
+                         isValidMatchRecord(incoming());
+        allow update, delete: if false;
+      }
+    }
+
+    // Public Leaderboard (zero PII)
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(userId) && isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'username', 'avatarId', 'playerCode', 'wins', 'totalMatches', 'winRate', 'rankingPoints', 'coins', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'username', 'avatarId', 'playerCode', 'wins', 'totalMatches', 'winRate', 'rankingPoints', 'coins', 'updatedAt']) &&
+                       isValidLeaderboardEntry(incoming());
+      allow update: if isSignedIn() && isValidId(userId) && isValidLeaderboardEntry(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       (isOwner(userId) || isAdmin()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['username', 'avatarId', 'wins', 'totalMatches', 'winRate', 'rankingPoints', 'coins', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
+    // Real-time Multiplayer Rooms
+    match /rooms/{roomId} {
+      allow get: if isSignedIn() && isValidId(roomId);
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        resource.data.publicRoom == true ||
+        request.auth.uid in resource.data.memberUids
+      );
+
+      allow create: if isSignedIn() && isValidId(roomId) &&
+                       incoming().roomCode == roomId &&
+                       incoming().hostUid == request.auth.uid &&
+                       incoming().status == 'WAITING' &&
+                       incoming().entryFee >= 20 &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().keys().hasAll(['roomCode', 'hostUid', 'mode', 'maxPlayers', 'entryFee', 'potCoins', 'status', 'publicRoom', 'memberUids', 'seatUids', 'seatNames', 'seatAvatars', 'seatReady', 'seatBots', 'seatActive', 'turnIndex', 'diceValue', 'diceRolled', 'consecutiveSixes', 'turnSeq', 'positions', 'winnerSeat', 'lastAction', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['roomCode', 'hostUid', 'mode', 'maxPlayers', 'entryFee', 'potCoins', 'status', 'publicRoom', 'memberUids', 'seatUids', 'seatNames', 'seatAvatars', 'seatReady', 'seatBots', 'seatActive', 'turnIndex', 'diceValue', 'diceRolled', 'consecutiveSixes', 'turnSeq', 'positions', 'winnerSeat', 'lastAction', 'createdAt', 'updatedAt']) &&
+                       isValidRoom(incoming());
+
+      allow update: if isSignedIn() && isValidId(roomId) && isValidRoom(incoming()) &&
+                       incoming().roomCode == existing().roomCode &&
+                       incoming().hostUid == existing().hostUid &&
+                       incoming().createdAt == existing().createdAt && (
+                         isAdmin() ||
+                         // Action: Join an open WAITING room
+                         (existing().status == 'WAITING' &&
+                          incoming().status == 'WAITING' &&
+                          !(request.auth.uid in existing().memberUids) &&
+                          request.auth.uid in incoming().memberUids &&
+                          existing().memberUids.size() < existing().maxPlayers &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'seatUids', 'seatNames', 'seatAvatars', 'seatReady', 'seatActive', 'potCoins', 'lastAction', 'updatedAt'])) ||
+                         // Action: Member lobby updates (ready toggle, add bot, start game only when 2+ real players joined)
+                         (existing().status == 'WAITING' &&
+                          request.auth.uid in existing().memberUids &&
+                          (incoming().status != 'PLAYING' || existing().memberUids.size() >= 2) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'memberUids', 'seatUids', 'seatNames', 'seatAvatars', 'seatReady', 'seatBots', 'seatActive', 'potCoins', 'turnIndex', 'lastAction', 'updatedAt'])) ||
+                         // Action: Active gameplay sync (roll dice, move token, finish)
+                         (existing().status == 'PLAYING' &&
+                          request.auth.uid in existing().memberUids &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'turnIndex', 'diceValue', 'diceRolled', 'consecutiveSixes', 'turnSeq', 'positions', 'winnerSeat', 'lastAction', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(roomId) && (existing().hostUid == request.auth.uid || isAdmin());
+
+      // Room Chat & Emoji Reactions
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(roomId) && isValidId(messageId) &&
+                      (isAdmin() || request.auth.uid in resource.data.memberUids);
+        allow list: if isSignedIn() && isValidId(roomId) &&
+                       (isAdmin() || request.auth.uid in resource.data.memberUids);
+        allow create: if isSignedIn() && isValidId(roomId) && isValidId(messageId) &&
+                         incoming().roomCode == roomId &&
+                         incoming().senderUid == request.auth.uid &&
+                         request.auth.uid in incoming().memberUids &&
+                         incoming().keys().hasAll(['roomCode', 'senderUid', 'senderName', 'text', 'kind', 'memberUids', 'createdAt']) &&
+                         incoming().keys().hasOnly(['roomCode', 'senderUid', 'senderName', 'text', 'kind', 'memberUids', 'createdAt']) &&
+                         isValidChatMessage(incoming()) &&
+                         request.auth.uid in get(/databases/$(database)/documents/rooms/$(roomId)).data.memberUids;
+        allow update, delete: if false;
+      }
+    }
+
+    // Admin reports / fairness feedback
+    match /admin_reports/{reportId} {
+      allow get: if isValidId(reportId) && (isAdmin() || (isSignedIn() && resource.data.reporterUid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.reporterUid == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(reportId) &&
+                       incoming().reporterUid == request.auth.uid &&
+                       incoming().status == 'OPEN' &&
+                       incoming().keys().hasAll(['reporterUid', 'reporterName', 'category', 'message', 'status', 'createdAt']) &&
+                       incoming().keys().hasOnly(['reporterUid', 'reporterName', 'category', 'message', 'status', 'createdAt']) &&
+                       isValidAdminReport(incoming());
+      allow update: if isAdmin() && isValidId(reportId) && isValidAdminReport(incoming()) &&
+                       incoming().reporterUid == existing().reporterUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isAdmin() && isValidId(reportId);
+    }
+
+    // Nepal (NPR) & India (INR) Deposit / Withdraw verification requests
+    match /wallet_requests/{requestId} {
+      allow get: if isValidId(requestId) && (isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(requestId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().keys().hasAll(['userId', 'username', 'playerCode', 'kind', 'country', 'currency', 'method', 'amountLocal', 'amountCoins', 'accountDetail', 'referenceId', 'note', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'username', 'playerCode', 'kind', 'country', 'currency', 'method', 'amountLocal', 'amountCoins', 'accountDetail', 'referenceId', 'note', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidWalletRequest(incoming()) &&
+                       (incoming().kind != 'DEPOSIT' || incoming().referenceId.size() >= 4);
+      allow update: if isAdmin() && isValidId(requestId) &&
+                       isValidWalletRequest(incoming()) &&
+                       existing().status == 'PENDING' &&
+                       incoming().status in ['APPROVED', 'REJECTED'] &&
+                       incoming().userId == existing().userId &&
+                       incoming().kind == existing().kind &&
+                       incoming().amountCoins == existing().amountCoins &&
+                       incoming().amountLocal == existing().amountLocal &&
+                       incoming().country == existing().country &&
+                       incoming().currency == existing().currency &&
+                       incoming().method == existing().method &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'note', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(requestId);
+    }
+
+    // Immutable 15% Admin Commission ledger (created automatically when a paid match finishes)
+    match /admin_commissions/{commissionId} {
+      allow get, list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(commissionId) &&
+                       incoming().keys().hasAll(['matchRef', 'mode', 'winnerUid', 'winnerName', 'playerCount', 'entryFee', 'potCoins', 'commissionRate', 'commissionCoins', 'winnerPrize', 'createdAt']) &&
+                       incoming().keys().hasOnly(['matchRef', 'mode', 'winnerUid', 'winnerName', 'playerCount', 'entryFee', 'potCoins', 'commissionRate', 'commissionCoins', 'winnerPrize', 'createdAt']) &&
+                       isValidAdminCommission(incoming());
+      allow update, delete: if false;
+    }
+  }
+}

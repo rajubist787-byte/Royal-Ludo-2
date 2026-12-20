@@ -1,0 +1,222 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Royal Ludo player profile, wallet balance, stats, and preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID owning this profile." },
+        "username": { "type": "string", "description": "Display username (2-24 chars)." },
+        "email": { "type": "string", "description": "Private email address (restricted to owner and admin)." },
+        "avatarId": { "type": "integer", "description": "Selected royal avatar index (0-7)." },
+        "photoUrl": { "type": "string", "description": "Optional Google profile photo URL." },
+        "playerCode": { "type": "string", "description": "Short shareable player ID." },
+        "coins": { "type": "integer", "description": "Current virtual coin balance (>= 0)." },
+        "totalMatches": { "type": "integer", "description": "Total completed matches." },
+        "wins": { "type": "integer", "description": "Total matches won." },
+        "losses": { "type": "integer", "description": "Total matches lost." },
+        "winRate": { "type": "number", "description": "Computed win percentage (0-100)." },
+        "rankingPoints": { "type": "integer", "description": "Leaderboard points." },
+        "dailyStreak": { "type": "integer", "description": "Current daily reward streak (0-7)." },
+        "lastDailyClaimDay": { "type": "integer", "description": "Epoch day number of last daily reward claim." },
+        "role": { "type": "string", "enum": ["player", "admin"], "description": "Account role." },
+        "online": { "type": "boolean", "description": "Whether player is currently active." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "username", "avatarId", "playerCode", "coins", "totalMatches", "wins", "losses", "winRate", "rankingPoints", "dailyStreak", "lastDailyClaimDay", "role", "online", "createdAt", "updatedAt"]
+    },
+    "CoinTransaction": {
+      "title": "CoinTransaction",
+      "description": "Ledger entry for coin rewards, entry fees, and admin adjustments.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["BONUS", "DAILY", "ENTRY_FEE", "WIN", "ADMIN_ADJUST"] },
+        "amount": { "type": "integer" },
+        "balanceAfter": { "type": "integer" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "type", "amount", "balanceAfter", "description", "createdAt"]
+    },
+    "MatchRecord": {
+      "title": "MatchRecord",
+      "description": "Completed match summary stored under player history.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "mode": { "type": "string", "enum": ["ONLINE", "PRIVATE", "COMPUTER", "LOCAL"] },
+        "playerCount": { "type": "integer" },
+        "result": { "type": "string", "enum": ["WIN", "LOSS"] },
+        "rank": { "type": "integer" },
+        "coinsDelta": { "type": "integer" },
+        "opponentSummary": { "type": "string" },
+        "roomCode": { "type": "string" },
+        "durationSec": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "mode", "playerCount", "result", "rank", "coinsDelta", "opponentSummary", "durationSec", "createdAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII ranking entry visible to all signed-in players.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "username": { "type": "string" },
+        "avatarId": { "type": "integer" },
+        "playerCode": { "type": "string" },
+        "wins": { "type": "integer" },
+        "totalMatches": { "type": "integer" },
+        "winRate": { "type": "number" },
+        "rankingPoints": { "type": "integer" },
+        "coins": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "username", "avatarId", "playerCode", "wins", "totalMatches", "winRate", "rankingPoints", "coins", "updatedAt"]
+    },
+    "GameRoom": {
+      "title": "GameRoom",
+      "description": "Real-time multiplayer Ludo room with synchronized board state.",
+      "type": "object",
+      "properties": {
+        "roomCode": { "type": "string" },
+        "hostUid": { "type": "string" },
+        "mode": { "type": "string", "enum": ["ONLINE", "PRIVATE"] },
+        "maxPlayers": { "type": "integer" },
+        "entryFee": { "type": "integer" },
+        "potCoins": { "type": "integer" },
+        "status": { "type": "string", "enum": ["WAITING", "PLAYING", "FINISHED"] },
+        "publicRoom": { "type": "boolean" },
+        "memberUids": { "type": "array" },
+        "seatUids": { "type": "array" },
+        "seatNames": { "type": "array" },
+        "seatAvatars": { "type": "array" },
+        "seatReady": { "type": "array" },
+        "seatBots": { "type": "array" },
+        "seatActive": { "type": "array" },
+        "turnIndex": { "type": "integer" },
+        "diceValue": { "type": "integer" },
+        "diceRolled": { "type": "boolean" },
+        "consecutiveSixes": { "type": "integer" },
+        "turnSeq": { "type": "integer" },
+        "positions": { "type": "array" },
+        "winnerSeat": { "type": "integer" },
+        "lastAction": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()." }
+      },
+      "required": ["roomCode", "hostUid", "mode", "maxPlayers", "entryFee", "potCoins", "status", "publicRoom", "memberUids", "seatUids", "seatNames", "seatAvatars", "seatReady", "seatBots", "seatActive", "turnIndex", "diceValue", "diceRolled", "consecutiveSixes", "turnSeq", "positions", "winnerSeat", "lastAction", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Live chat or emoji reaction inside a multiplayer Ludo room.",
+      "type": "object",
+      "properties": {
+        "roomCode": { "type": "string" },
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "kind": { "type": "string", "enum": ["CHAT", "EMOJI"] },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()." }
+      },
+      "required": ["roomCode", "senderUid", "senderName", "text", "kind", "memberUids", "createdAt"]
+    },
+    "AdminReport": {
+      "title": "AdminReport",
+      "description": "Player feedback, bug reports, or fairness flags visible to admins.",
+      "type": "object",
+      "properties": {
+        "reporterUid": { "type": "string" },
+        "reporterName": { "type": "string" },
+        "category": { "type": "string", "enum": ["BUG", "FAIRPLAY", "SUGGESTION", "COINS"] },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "RESOLVED"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()." }
+      },
+      "required": ["reporterUid", "reporterName", "category", "message", "status", "createdAt"]
+    },
+    "WalletRequest": {
+      "title": "WalletRequest",
+      "description": "Deposit or withdrawal verification request for Nepal (NPR: eSewa, Khalti, IME Pay, Bank) and India (INR: UPI, PhonePe, GPay, Paytm, Bank).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "username": { "type": "string" },
+        "playerCode": { "type": "string" },
+        "kind": { "type": "string", "enum": ["DEPOSIT", "WITHDRAW"] },
+        "country": { "type": "string", "enum": ["NP", "IN"] },
+        "currency": { "type": "string", "enum": ["NPR", "INR"] },
+        "method": { "type": "string", "enum": ["ESEWA", "KHALTI", "IMEPAY", "UPI", "PHONEPE", "GPAY", "PAYTM", "BANK"] },
+        "amountLocal": { "type": "integer" },
+        "amountCoins": { "type": "integer" },
+        "accountDetail": { "type": "string" },
+        "referenceId": { "type": "string" },
+        "note": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "username", "playerCode", "kind", "country", "currency", "method", "amountLocal", "amountCoins", "accountDetail", "referenceId", "note", "status", "createdAt", "updatedAt"]
+    },
+    "AdminCommission": {
+      "title": "AdminCommission",
+      "description": "Immutable 15% admin commission record created automatically when a paid match finishes.",
+      "type": "object",
+      "properties": {
+        "matchRef": { "type": "string" },
+        "mode": { "type": "string", "enum": ["ONLINE", "PRIVATE", "COMPUTER", "LOCAL"] },
+        "winnerUid": { "type": "string" },
+        "winnerName": { "type": "string" },
+        "playerCount": { "type": "integer" },
+        "entryFee": { "type": "integer" },
+        "potCoins": { "type": "integer" },
+        "commissionRate": { "type": "integer" },
+        "commissionCoins": { "type": "integer" },
+        "winnerPrize": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()." }
+      },
+      "required": ["matchRef", "mode", "winnerUid", "winnerName", "playerCount", "entryFee", "potCoins", "commissionRate", "commissionCoins", "winnerPrize", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private player profile documents."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/CoinTransaction" },
+      "description": "Coin ledger history per user."
+    },
+    "/users/{userId}/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchRecord" },
+      "description": "Match history records per user."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public leaderboard ranking entries without PII."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/GameRoom" },
+      "description": "Live multiplayer Ludo rooms keyed by 6-char room code."
+    },
+    "/rooms/{roomId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Room chat messages and emoji reactions."
+    },
+    "/admin_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/AdminReport" },
+      "description": "Reports and statistics queue for admins."
+    },
+    "/wallet_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/WalletRequest" },
+      "description": "Deposit and withdrawal requests for Nepal (NPR) and India (INR) awaiting admin verification."
+    },
+    "/admin_commissions/{commissionId}": {
+      "schema": { "$ref": "#/entities/AdminCommission" },
+      "description": "Immutable 15% admin commission ledger recorded automatically on paid match completion."
+    }
+  }
+}

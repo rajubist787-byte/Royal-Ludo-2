@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">Royal Ludo</string>
+    <string name="qr_esewa_content_description">eSewa payment QR code for Harish Bist</string>
+    <string name="qr_khalti_content_description">Khalti payment QR code for Harish Bist</string>
+    <string name="qr_copy_number">Copy Number</string>
+    <string name="qr_copied_toast">Number copied: %1$s</string>
+    <string name="qr_tap_to_zoom">Tap QR to enlarge</string>
+    <string name="qr_close_dialog">Close</string>
+    <string name="qr_payment_steps">1. QR स्क्यान वा माथिको नम्बरमा रकम पठाउनुहोस्।\n2. तल आफ्नो Sender ID र Transaction ID लेखेर Submit गर्नुहोस्।</string>
+    <string name="qr_account_holder">Account Name</string>
+    <string name="qr_wallet_id">Wallet ID / Mobile</string>
+    <string name="qr_official_badge">OFFICIAL QR</string>
+    <string name="support_whatsapp_title">WhatsApp Support</string>
+    <string name="support_whatsapp_subtitle">Deposit, withdraw or game help — chat directly</string>
+    <string name="support_whatsapp_number_display">+977 9767301333</string>
+    <string name="support_whatsapp_number_raw" translatable="false">9767301333</string>
+    <string name="support_whatsapp_number_e164" translatable="false">9779767301333</string>
+    <string name="support_whatsapp_chat_button">Chat on WhatsApp</string>
+    <string name="support_whatsapp_copied">WhatsApp number copied: %1$s</string>
+    <string name="support_whatsapp_fallback_toast">WhatsApp not found — number copied: %1$s</string>
+    <string name="support_whatsapp_default_msg">Hello Royal Ludo Support, I need help with my account.</string>
+</resources>

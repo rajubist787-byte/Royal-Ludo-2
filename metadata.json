@@ -1,0 +1,6 @@
+{
+  "name": "Royal Ludo",
+  "description": "Online multiplayer Ludo game with private rooms, smart bots, coins, daily rewards, live chat, leaderboard, and admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
